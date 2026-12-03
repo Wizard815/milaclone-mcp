@@ -1,0 +1,16 @@
+**/node_modules
+.git
+**/data
+app/public/uploads/*
+!app/public/uploads/.gitkeep
+app/e2e
+app/test
+app/test-results
+app/playwright-report
+app/.e2e-data
+app/public/vendor
+app/backups
+app/addons
+**/*.log
+**/__pycache__
+**/.venv

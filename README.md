@@ -22,6 +22,11 @@ docker compose up -d --build
 - Board UI: `http://<host>:4321`
 - MCP endpoint: `http://<host>:8383/mcp` (streamable-http)
 
+**One container instead of two:** `docker compose -f docker-compose.all-in-one.yml up -d --build`
+runs the board and the MCP server in a single container (`Dockerfile.all-in-one`),
+same ports, same `.env` and data folders. If either process stops, the container
+restarts both. Stop the two-container stack first; they share ports.
+
 ## How the two pieces fit together
 
 | Service | Image built from | Port | Networks |

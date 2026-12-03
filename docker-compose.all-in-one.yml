@@ -1,0 +1,50 @@
+# Milaclone as ONE container: the board and the MCP server together
+# (Dockerfile.all-in-one). Same .env and folders as docker-compose.yml; use one
+# file or the other, not both (they use the same ports).
+#
+#   docker compose -f docker-compose.all-in-one.yml up -d --build
+#
+# One difference: in docker-compose.yml only the MCP joins the AI network.
+# Here the one container is on both, so AI containers can reach the board's
+# API on 4321 too. Set API_KEY if that matters to you.
+#
+# The voice add-on stays in docker-compose.yml (profile voice): it is optional
+# and sends audio to outside services.
+services:
+  milaclone:
+    build:
+      context: .
+      dockerfile: Dockerfile.all-in-one
+    image: milaclone-aio:local
+    container_name: milaclone
+    restart: unless-stopped
+    ports:
+      - "4321:4321"   # the board
+      - "8383:8383"   # MCP (streamable-http)
+    volumes:
+      - ${DATA_PATH:-/mnt/user/appdata/milaclone-mcp/data}:/data
+      - ${UPLOADS_PATH:-/mnt/user/appdata/milaclone-mcp/uploads}:/app/public/uploads
+    environment:
+      - TASK_TZ=${TASK_TZ:-UTC}
+      - API_KEY=${API_KEY:-}
+      - MILACLONE_API_KEY=${API_KEY:-}
+      - MCP_AUTH_TOKEN=${MCP_AUTH_TOKEN:-}
+      - TASK_API_TOKEN=${TASK_API_TOKEN:-}
+      - ORB_URL=${ORB_URL:-}
+      - ORB_TOKEN=${ORB_TOKEN:-}
+    networks:
+      - edge
+      - ai
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 384M
+
+networks:
+  edge:
+    external: true
+    name: ${NETWORK_NAME:-proxynat}
+  ai:
+    external: true
+    name: ${AI_NETWORK_NAME:-ai_net}

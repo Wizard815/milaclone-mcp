@@ -1,0 +1,39 @@
+# Milaclone all-in-one: the board (app/) and the MCP server (mcp/) in one
+# image, so Unraid runs one container instead of two. Build from the repo root:
+#   docker compose -f docker-compose.all-in-one.yml up -d --build
+# The two-container layout (docker-compose.yml) is unchanged.
+
+# ---------- the board's dependencies (better-sqlite3, built for glibc) ----------
+FROM node:22-slim AS deps
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+ && rm -rf /var/lib/apt/lists/*
+COPY app/package.json app/package-lock.json ./
+RUN npm ci --omit=dev
+
+FROM node:22-slim AS node
+
+# ---------- runtime: Python for the MCP, plus Node's one binary ----------
+FROM python:3.13-slim
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+
+WORKDIR /mcp
+COPY mcp/pyproject.toml mcp/README.md ./
+COPY mcp/milaclone_mcp/ ./milaclone_mcp/
+RUN pip install --no-cache-dir .
+
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=deps /app/node_modules ./node_modules
+COPY app/package.json app/server.js app/routes.js app/db.js app/export-md.js app/tasks-api.js app/panels.js app/panels-routes.js app/miladash-routes.js app/canvasfile.js ./
+COPY app/public/ ./public/
+COPY deploy/all-in-one.sh /usr/local/bin/milaclone-all-in-one
+
+# The MCP reaches the board inside the container.
+ENV PORT=4321 DATA_DIR=/data \
+    MILACLONE_URL=http://127.0.0.1:4321 \
+    MCP_TRANSPORT=streamable-http MCP_HOST=0.0.0.0 MCP_PORT=8383
+EXPOSE 4321 8383
+CMD ["milaclone-all-in-one"]
