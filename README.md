@@ -6,7 +6,7 @@ assistants (Claude Code, Claude Desktop, etc.) full read/write access to
 it — list and search boards, read cards, and create/edit/delete notes,
 to-dos, links, columns, comments, and nested boards.
 
-The two run together as one deployment: `docker compose up` starts both, the
+The two run together in one container: `docker compose up` starts both, the
 MCP server is wired to talk to the board automatically, and it stays running
 alongside it — no separate setup step.
 
@@ -22,10 +22,12 @@ docker compose up -d --build
 - Board UI: `http://<host>:4321`
 - MCP endpoint: `http://<host>:8383/mcp` (streamable-http)
 
-**One container instead of two:** `docker compose -f docker-compose.all-in-one.yml up -d --build`
-runs the board and the MCP server in a single container (`Dockerfile.all-in-one`),
-same ports, same `.env` and data folders. If either process stops, the container
-restarts both. Stop the two-container stack first; they share ports.
+`docker compose up` runs the board and the MCP server in one container,
+`milaclone` (`Dockerfile.all-in-one`). If either process stops, the container
+restarts both. The old names `milaclone-app` and `milaclone-mcp` still answer
+on both networks. The older two-container layout is `docker-compose.split.yml`
+(`docker compose -f docker-compose.split.yml up -d --build`); same ports, `.env`
+and folders, so take one down before starting the other.
 
 ## How the two pieces fit together
 
